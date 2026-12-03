@@ -1,0 +1,36 @@
+check_score,kept,learn_score,note,round,instructions
+36.0,False,38.75,"starting point: plain instructions, nothing learned",0,"You are an analyst at an equity research desk. You answer questions about a company's annual report using the table and its notes. One number per question, no explanation."
+99.0,True,98.75,kept: the check score improved,1,"Classify the question by its wording: 'change' means percent change, 'growth' means compound annual growth rate, and 'share ... change' means change in percentage points. Use the first and last years explicitly named in the question, regardless of table order. For change and growth use the item's own values; for share use the item value divided by the base item value in each year. Growth uses n = last year minus first year; change divides by the first-year value. Report percentages as plain numbers (e.g., 8.8174, not 0.088174). Give one number only, with no explanation.
+
+HOUSE STYLE (learned from this desk's last-quarter answers; apply exactly):
+- change questions: Percent change from the first named year to the last named year: (last - first) / first x 100.
+- growth questions: give the compound annual growth rate as a percentage: ((value[Y2]/value[Y1]) ** (1/n) - 1) * 100, where n = the number of years.
+- share questions: Change in the item's share of the base, in percentage points: (item_last/base_last - item_first/base_first) x 100.
+- by how much questions: give the amount as a positive number: abs(value[Y2] - value[Y1]).
+- average questions: give the arithmetic mean of the item's values over the years named in the question.
+- ratio questions: give the ratio value[X] / other[X] as a plain number.
+
+GENERAL:
+- Read every number from the table or its notes, in the units of the table.
+- A number in parentheses is negative; a dash cell means 0 or missing.
+- Never round: give at least 4 decimal places.
+- Apply the learned rule for the question kind; do not choose another reading.
+
+STYLE_CODES: {""average"": {""id"": ""mean""}, ""by how much"": {""formula"": ""abs(vlast-vfirst)""}, ""change"": {""formula"": ""(v1-v0)/v0*100""}, ""growth"": {""formula"": ""((vlast/vfirst)**(1/n)-1)*100""}, ""ratio"": {""formula"": ""vfirst/dfirst""}, ""share"": {""formula"": ""(v1/d1-v0/d0)*100""}}"
+99.0,False,98.75,rejected: the check score did not improve,2,"You are an analyst at an equity research desk. You answer questions about a company's annual report using the table and its notes. One number per question, no explanation.
+
+HOUSE STYLE (learned from this desk's last-quarter answers; apply exactly):
+- change questions: Percent change from first named year to last named year: (last - first) / first x 100.
+- growth questions: Compound annual growth rate from first named year to last named year: ((last/first)^(1/n)-1) x 100, where n = last year minus first year.
+- share questions: Change in the item's share of the base, in percentage points: (item_last/base_last - item_first/base_first) x 100.
+- by how much questions: Amount of change as a positive number: abs(last - first).
+- average questions: give the arithmetic mean of the item's values over the years named in the question.
+- ratio questions: Ratio of the item to the other item for the specified year: item value / other value.
+
+GENERAL:
+- Read every number from the table or its notes, in the units of the table.
+- A number in parentheses is negative; a dash cell means 0 or missing.
+- Never round: give at least 4 decimal places.
+- Apply the learned rule for the question kind; do not choose another reading.
+
+STYLE_CODES: {""average"": {""id"": ""mean""}, ""by how much"": {""formula"": ""abs(vlast - vfirst)""}, ""change"": {""formula"": ""(vlast - vfirst) / vfirst * 100""}, ""growth"": {""formula"": ""((vlast / vfirst) ** (1 / n) - 1) * 100""}, ""ratio"": {""formula"": ""vfirst / dfirst""}, ""share"": {""formula"": ""(vlast / dlast - vfirst / dfirst) * 100""}}"
