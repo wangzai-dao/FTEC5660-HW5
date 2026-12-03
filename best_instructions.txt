@@ -1,12 +1,12 @@
-Classify the question by its wording: 'change' means percent change, 'growth' means compound annual growth rate, and 'share ... change' means change in percentage points. Use the first and last years explicitly named in the question, regardless of table order. For change and growth use the item's own values; for share use the item value divided by the base item value in each year. Growth uses n = last year minus first year; change divides by the first-year value. Report percentages as plain numbers (e.g., 8.8174, not 0.088174). Give one number only, with no explanation.
+Answer with a single number only; no commas, currency symbols, percent signs, or explanation. Identify the first and last named years in the question and set vfirst/vlast, dfirst/dlast accordingly. For change questions, compute percent change from first to last using the absolute prior value as denominator and multiply by 100. For growth questions, use CAGR when the period spans more than one year: n = last year minus first year. For share questions, compute item/denominator in each year, subtract the first-year fraction from the last-year fraction, then multiply by 100 to report percentage points. For by how much questions, report the signed absolute difference; for average questions, average all annual values from first through last inclusive; for ratio questions, report the plain last-year item/denominator ratio.
 
 HOUSE STYLE (learned from this desk's last-quarter answers; apply exactly):
-- change questions: Percent change from the first named year to the last named year: (last - first) / first x 100.
-- growth questions: give the compound annual growth rate as a percentage: ((value[Y2]/value[Y1]) ** (1/n) - 1) * 100, where n = the number of years.
-- share questions: Change in the item's share of the base, in percentage points: (item_last/base_last - item_first/base_first) x 100.
+- change questions: Percent change from the first named year to the last named year, expressed as a plain percentage number.
+- growth questions: Compound annual growth rate from the first named year to the last named year, expressed as a plain percentage number.
+- share questions: Change in the item's share of the denominator between the first and last named years, expressed in percentage points.
 - by how much questions: give the amount as a positive number: abs(value[Y2] - value[Y1]).
 - average questions: give the arithmetic mean of the item's values over the years named in the question.
-- ratio questions: give the ratio value[X] / other[X] as a plain number.
+- ratio questions: Plain ratio of the item to the other item in the last named year.
 
 GENERAL:
 - Read every number from the table or its notes, in the units of the table.
@@ -14,4 +14,4 @@ GENERAL:
 - Never round: give at least 4 decimal places.
 - Apply the learned rule for the question kind; do not choose another reading.
 
-STYLE_CODES: {"average": {"id": "mean"}, "by how much": {"formula": "abs(vlast-vfirst)"}, "change": {"formula": "(v1-v0)/v0*100"}, "growth": {"formula": "((vlast/vfirst)**(1/n)-1)*100"}, "ratio": {"formula": "vfirst/dfirst"}, "share": {"formula": "(v1/d1-v0/d0)*100"}}
+STYLE_CODES: {"average": {"id": "mean"}, "by how much": {"formula": "abs(vlast-vfirst)"}, "change": {"formula": "(vlast-vfirst)/abs(vfirst)*100"}, "growth": {"formula": "((vlast/vfirst)**(1/n)-1)*100"}, "ratio": {"formula": "vlast/dlast"}, "share": {"formula": "(vlast/dlast-vfirst/dfirst)*100"}}

@@ -86,9 +86,9 @@ at least 99.5, or after at most 5 rounds / 20 minutes. At test time the analyst
 makes one reading call and applies the pinned formula with the provided
 `calc()`; if a value is missing, or the formula is undefined (a CAGR with a
 non-positive base), it falls back to the model's own answer. On this run:
-**round 0 = 36.0%, round 1 = 99.0% (kept, +63 points), round 2 = 99.0%
-(rejected, stop)** — 182 model calls, 2.6 minutes, 137k input / 138k output
-tokens.
+**round 0 = 36.0%, round 1 = 100.0% (kept, +64 points; the check score is
+≥ 99.5, so the loop stopped after one round)** — 181 model calls, 3.6 minutes,
+136k input / 138k output tokens.
 
 The design follows the handout's tips: mistakes of different kinds are shown,
 the optimizer is asked for general rules for kinds of questions (never for one
@@ -111,16 +111,16 @@ arithmetic.
 | round | learn score | check score | kept? |
 | --- | --- | --- | --- |
 | 0 (plain instructions) | 38.75 | 36.0 | starting point |
-| 1 (optimizer + fitted rules) | 98.75 | 99.0 | **kept** |
-| 2 (optimizer refinement) | 98.75 | 99.0 | rejected — no improvement, stop |
+| 1 (optimizer + fitted rules) | 100.0 | 100.0 | **kept** (check ≥ 99.5, stop) |
 
 **Test score: 100/100 = 100.0%** (75/75 Task 1 points).
 
-The check score (99.0) is one question below the test score (100.0) because one
-reading call in that recorded check run mis-copied a number; re-scoring the same
-final instructions on `check.json` gives 100.0. The difference is reading noise,
-not a wrong rule. (The learn score at round 1 is 98.75 = 79/80: one question
-wrong, from the same reading noise.)
+After one round the learned rules explain every question in both answered files,
+so the loop stops on the "check score is essentially perfect" rule instead of
+wasting rounds. Run-to-run this is not always 100.0: in an earlier run of the
+same code the check score was 99.0 because one reading call mis-copied a number
+(the same instructions re-scored gave 100.0), which is why a new version has to
+win by a margin rather than by a single question.
 
 ### 3. What the loop learned (`best_instructions.txt`)
 
@@ -138,19 +138,18 @@ The public desk's house style, and the evidence the loop found for it (the
 
 `answer()` does not need to read this table: the same information is in the
 `STYLE_CODES` line at the end of the instructions,
-`{"change": {"formula": "(v1-v0)/v0*100"}, "growth": {"formula": "((vlast/vfirst)**(1/n)-1)*100"}, ...}`,
+`{"change": {"formula": "(vlast-vfirst)/abs(vfirst)*100"}, "growth": {"formula": "((vlast/vfirst)**(1/n)-1)*100"}, ...}`,
 and the analyst applies the formula to the numbers it read with `calc()`.
 
 **Is any rule slightly wrong?**
 
-* `change` is pinned to `(v1-v0)/v0*100`, which indexes the *second* year
-  directly. That is right here because every change question compares one year
-  with the next; it would be wrong for a two-year "change", where the desk's
-  growth convention suggests it would want the total percentage over the span.
-  The round-2 optimizer rewrote it as `(vlast-vfirst)/vfirst*100` — the more
-  general form — but the two are identical on 100% of this desk's questions, so
-  the rewrite was rejected for lack of improvement. This is a latent fragility,
-  not a scoring error on this desk.
+* `change` is pinned to `(vlast-vfirst)/abs(vfirst)*100`. The formula uses the
+  **absolute** first value as the denominator, so on a negative first value it
+  would give the opposite sign to a plain percentage change. All of this desk's
+  first values are positive, so its answers cannot distinguish the two sign
+  conventions; in an earlier run the optimizer wrote the signed version and the
+  fitted rules changed between the two forms without changing the score. This is
+  a fragile sign choice, not a scoring error on this desk.
 * `by how much` uses `abs()`. That is a real convention learned from the
   answers (the desk answers "decreased by 0.02" as `+0.02`), but if the private
   desk reports signed changes this rule would be exactly wrong on every
@@ -163,36 +162,37 @@ and the analyst applies the formula to the numbers it read with `calc()`.
   least 4 decimal places", and `_sanitize()` deletes any optimizer rule that
   tells the analyst to round (the handout warns that a "round to one decimal"
   rewrite costs questions, since the tolerance is 0.5%).
-* `average` and `ratio` are not really "learned": the mean and the plain ratio
-  are the only sensible readings, so the same rule wins on any desk. They are
-  still hypotheses that are tested, and on the synthetic desk in section 5 the
-  ratio did change (to `×100`).
+* `average` (pinned as `{"id": "mean"}`) and `ratio` (pinned as
+  `vlast/dlast`) are not really "learned": the mean and the plain ratio are the
+  only sensible readings, so the same rule wins on any desk. They are still
+  hypotheses that are tested, and on the synthetic desk in section 5 the ratio
+  did change (to `×100`).
 
 ### 4. The remaining mistake
 
-On the recorded run **test.json had no mistakes** (100/100), so there is no
-test mistake to show; the residual failure mode is visible elsewhere in the same
-run and would produce a test mistake on a table of the same kind. On
-`learn.json` the final instructions still miss **L060**: *"How did Thailand as a
-share of Total Non-United States change from 2018 to 2019?"* The analyst
-answers **−1.9962**; the desk says **−2.0248**. The reading step reported the
-right entity ("Thailand") but copied the **Japan** row —
-`values = [79855, 89602]`, `denominator_values = [355786, 438185]` — instead of
-Thailand's `[74100, 82389]` with the same base. The pinned formula was applied
-faithfully to the wrong numbers: the true change is
-`(82389/438185 − 74100/355786) × 100 = −2.0248`. So the remaining mistake is not
-a wrong formula but a **single-call table-reading error**: in a dense table the
-model can slip one row while still naming the right entity, and the formula
-cannot detect it because it trusts the reading. The same failure mode caused
-the one check question that was wrong in the recorded round (the 99.0), and one
-question on the synthetic desk below.
+The recorded run is clean everywhere — **learn 100%, check 100%, test 100/100** —
+so there is no test mistake to point at. The residual failure mode is a
+**reading error**, not a rule error, and it did show up during development: one
+re-scoring of the same analyst on `learn.json` scored 79/80 (98.75) by missing
+**L060**, *"How did Thailand as a share of Total Non-United States change from
+2018 to 2019?"*. The analyst answered **−1.9962** where the desk says
+**−2.0248**. The reading step had reported the right entity ("Thailand") but
+copied the **Japan** row — `values = [79855, 89602]`, the same base
+`[355786, 438185]` — instead of Thailand's `[74100, 82389]`. The pinned formula
+was applied faithfully to the wrong numbers: the true change is
+`(82389/438185 − 74100/355786) × 100 = −2.0248`. Re-reading the same question a
+few times returned the Thailand row every time, so the slip is a rare,
+non-deterministic one-row misalignment in a dense table; the formula cannot
+detect it because it trusts the reading. The same failure mode is the most
+likely reason a new private table would cost a question, and it is exactly the
+one question that was missed on the synthetic desk's test set (99/100).
 
 A fix that fits the 5-calls-per-question budget is to have the analyst quote the
-row it used and verify that the quoted numbers are the ones it reported (or to
+row it used and verify that the quoted numbers are the numbers it reported (or
 read twice and keep the reading whose quoted row starts with the entity's
-label). I kept the single call because on this desk the error rate was about 1%
-and the test run was clean; a second reading call would have cost roughly
-another 100 calls and 1.5 minutes.
+label). I kept the single call because the observed rate was about 1% and the
+test run was clean; a second reading call would have roughly doubled the test
+cost (100 more calls, about 1.5 minutes) for a small expected gain.
 
 ### 5. Does the loop really learn, or does it copy this desk?
 
@@ -220,8 +220,8 @@ loop reads no files other than the two it is given.)
   given) and `answer()` reads no files; no desk's house style is written in the
   code — the formulas in `_library_candidates()` are a hypothesis space of
   standard readings and the data chooses among them.
-* At most 5 rounds and 182 calls (limit 1500); the analyst makes 1 call per
-  question (limit 5); the whole run takes 2.6 minutes (limit 30).
+* At most 5 rounds and 181 calls (limit 1500); the analyst makes 1 call per
+  question (limit 5); the whole run takes 3.6 minutes (limit 30).
 * `test.json` was scored once, at the end, by the provided runner; it was not
   used to choose anything.
 

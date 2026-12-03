@@ -134,7 +134,7 @@ def draw_loop(path: Path) -> None:
     ax.text(0.5, 0.995, "My self-improving loop: one round (repeated at most 5 times)",
             ha="center", va="top", fontsize=13.5, fontweight="bold", color=INK)
     ax.text(0.5, 0.0,
-            "Round 0 scores the plain starting instructions; the first round raises the check score from 36.0% to 99.0% on the public desk.",
+            "Round 0 scores the plain starting instructions; the first round raises the check score from 36.0% to 100.0% on the public desk.",
             ha="center", va="bottom", fontsize=7.8, color=GREY)
 
     fig.savefig(path, dpi=170, bbox_inches="tight", facecolor="white")

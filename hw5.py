@@ -306,7 +306,8 @@ def _candidate_value(candidate: dict, reading: dict) -> float | None:
     formula = candidate.get("formula")
     if formula:
         return _eval_formula(formula, reading)
-    function = _LIBRARY_FNS.get(str(candidate.get("fn_name") or ""))
+    function = _LIBRARY_FNS.get(
+        str(candidate.get("fn_name") or candidate.get("id") or ""))
     if function is not None:
         try:
             return function(reading)
@@ -614,14 +615,22 @@ def _parse_optimizer(reply: str) -> tuple[str, dict[str, list[dict]]]:
 # ---------------------------------------------------------------------------
 
 def _sample_mistakes(rows: list[dict]) -> list[dict]:
-    """Wrong rows of different kinds (at most two per kind) for the optimizer."""
+    """Wrong rows of different kinds for the optimizer.
+
+    One mistake of every kind that has one, then a second mistake of kinds that
+    have more, so all six kinds are represented before any kind gets two.
+    """
     mistakes = [row for row in rows if not row.get("correct")]
-    picked: list[dict] = []
+    by_kind: dict[str, list[dict]] = {}
     for kind in QUESTION_KINDS:
         same = [row for row in mistakes
                 if _question_kind(row.get("question", "")) == kind]
         same.sort(key=lambda row: str(row.get("id", "")))
-        picked.extend(same[:2])
+        by_kind[kind] = same
+    picked = [by_kind[kind][0] for kind in QUESTION_KINDS if by_kind[kind]]
+    for kind in QUESTION_KINDS:
+        if len(by_kind[kind]) > 1 and len(picked) < 8:
+            picked.append(by_kind[kind][1])
     return picked[:8]
 
 
